@@ -8,8 +8,8 @@ const SPORTS = {
             { slot: "WR", eligible: ["WR"] },
             { slot: "WR", eligible: ["WR"] },
             { slot: "TE", eligible: ["TE"] },
-            { slot: "FLEX", eligible: ["FLEX"] },
-            { slot: "SUPERFLEX", eligible: ["SUPERFLEX"] },
+            { slot: "FLEX", eligible: ["RB", "WR", "TE"] },
+            { slot: "SUPERFLEX", eligible: ["QB", "RB", "WR", "TE"] },
             { slot: "K", eligible: ["K"] },
             { slot: "DST", eligible: ["DST"] },
         ],
@@ -26,7 +26,7 @@ const SPORTS = {
             { slot: "F", eligible: ["SF", "PF"] },
             { slot: "C", eligible: ["C"] },
             { slot: "C", eligible: ["C"] },
-            { slot: "U", eligible: ["SG", "PG", "SF", "PF"] },
+            { slot: "U", eligible: ["SG", "PG", "SF", "PF", "C"] },
         ],
     },
 
@@ -174,15 +174,27 @@ const SCORING = {
 
     NHL(stats = {}) {
         const s = stats;
-        return (
+        
+        // Skating scoring
+        const skating =
             (s.goals || 0) * 2 +
             (s.assists || 0) * 1 +
             (s.powerPlayPoints || 0) * 0.5 +
             (s.shortHandPoints || 0) * 0.5 +
             (s.shotOnGoal || 0) * 0.1 +
             (s.hits || 0) * 0.1 +
-            (s.block || 0) * 0.5
-        );
+            (s.block || 0) * 0.5;
+
+        // Goalie Scoring
+        const goaltending = 
+            (s.wins || 0) * 4 +
+            (s.goalsAgainst || 0) * -2 +
+            (s.saves || 0) * 0.2 +
+            (s.shutouts || 0) * 3 +
+            (s.overtimeLosses || 0) * 1;
+        
+        return skating + goaltending;
+        
     },
 };
 
