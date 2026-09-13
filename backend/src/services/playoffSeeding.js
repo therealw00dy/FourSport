@@ -16,6 +16,7 @@ function getPlayoffStructure(leagueSize) {
     return structure;
 }
 
+// Seed first round with best vs worst pairing, excluding seeded teams on bye
 function seedFirstRound(standings, leagueSize) {
     const { playoffTeams, byes } = getPlayoffStructure(leagueSize);
     const field = standings.slice(0, playoffTeams);
