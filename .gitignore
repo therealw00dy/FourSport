@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Environment variables / secrets
+.env
+
+# Postman workspace exports (local only, not shared via git)
+.postman/
+postman/
+
+# OS/editor cruft
+.DS_Store
+*.log
