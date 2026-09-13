@@ -13,6 +13,8 @@ const PlayerScoreSchema = new mongoose.Schema({
         required: true,
     },
 
+    // Week of league (from start of league) and season of league
+    // Not independant sports
     week: { type: Number, required: true },
     season: { type: Number, required: true },
 
