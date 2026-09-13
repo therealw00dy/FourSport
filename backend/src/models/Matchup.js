@@ -1,4 +1,4 @@
-/*
+
 const mongoose = require("mongoose");
 
 const SportBreakdownSchema = new mongoose.Schema(
@@ -15,8 +15,15 @@ const MatchupSchema = new mongoose.Schema({
     week: { type: Number, required: true },
     season: { type: Number, required: true },
 
-    homeTeam { type: mongoose.Schema.Types.ObjectId, ref: "Team" },
+    homeTeam: { type: mongoose.Schema.Types.ObjectId, ref: "Team" },
+    awayTeam: { type: mongoose.Schema.Types.ObjectId, ref: "Team" },
+
+    homeBreakdown: { type: SportBreakdownSchema, default: () => ({}) },
+    awayBreakdown: { type: SportBreakdownSchema, default: () => ({}) },
+
+    homeScore: { type: Number, defualt: 0 },
+    awayScore: { type: Number, default: 0 },
     
-})
+});
 
 module.exports = mongoose.model("Matchup", MatchupSchema);
