@@ -7,20 +7,20 @@ const { SPORTS } = require("../config/sportsConfig");
 function getOptimalLineup(sport, roster) {
     const config = SPORTS[sport];
     if (!config) {
-        throw new Error('No slot config defined for sport: $[sport]');
+        throw new Error('No slot config defined for sport: ${sport}');
     }
 
-    const remainingPLayers = [...roster];
-    const slotToFill = [...config.startingSlots];
+    const remainingPlayers = [...roster];
+    const slotsToFill = [...config.startingSlots];
 
     const starters = [];
 
     while (slotsToFill.length > 0) {
         slotsToFill.sort((a, b) => {
-            const aCount = remainingPLayers.filter((p) =>
-                a.eligibile.includes(p.position)
+            const aCount = remainingPlayers.filter((p) =>
+                a.eligible.includes(p.position)
             ).length;
-            const bCount = remainingPLayers.filter((p) =>
+            const bCount = remainingPlayers.filter((p) =>
                 b.eligible.includes(p.position)
             ).length;
             return aCount - bCount;
@@ -28,8 +28,8 @@ function getOptimalLineup(sport, roster) {
 
         const slot = slotsToFill.shift();
 
-        const eligiblePlayers = remainingPLayers
-            .filter((p) => slot.eligibile.includes(p.position))
+        const eligiblePlayers = remainingPlayers
+            .filter((p) => slot.eligible.includes(p.position))
             .sort((a, b) => b.points - a.points);
 
             if (eligiblePlayers.length === 0) {
@@ -38,21 +38,21 @@ function getOptimalLineup(sport, roster) {
             }
 
             const best = eligiblePlayers[0];
-            starters.push({ slot: slot.slot, player: null, points: 0 });
+            starters.push({ slot: slot.slot, player: best, points: best.points });
 
-            const idx = remainingPLayers.findIndex(
+            const idx = remainingPlayers.findIndex(
                 (p) => p.playerId === best.playerId
             );
-            remainingPLayers.splice(idx, 1);
+            remainingPlayers.splice(idx, 1);
     }
         
-        const totalPoints = starters.reduce((sum, s) => sum + s.points, 0);
+    const totalPoints = starters.reduce((sum, s) => sum + s.points, 0);
 
-        return {
-            starters,
-            bench: remainingPLayers,
-            totalPoints: Math.round(totalPoints * 100) / 100,
-        };
+    return {
+        starters,
+        bench: remainingPlayers,
+        totalPoints: Math.round(totalPoints * 100) / 100,
+    };
 }
 
 module.exports = { getOptimalLineup };
