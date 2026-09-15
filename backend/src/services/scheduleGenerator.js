@@ -10,7 +10,7 @@ function roundRobinCycle(teamIds) {
     const teams = [...teamIds];
     if (teams.length % 2 !== 0) teams.push(null); // placeholder for bye
 
-    const numRounds = team.length - 1;
+    const numRounds = teams.length - 1;
     const half = teams.length / 2;
     const rounds = [];
 
