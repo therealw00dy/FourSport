@@ -12,7 +12,7 @@ async function computeOverallStandings(season, throughWeek = 52) {
 
         function ensure(teamId) {
             const key = teamId.toString();
-            if(!records,has(key)) {
+            if(!records.has(key)) {
                 records.set(key, { wins: 0, losses: 0, ties: 0, pointsFor: 0, pointsAgainst: 0 });
             }
             return records.get(key);
@@ -80,4 +80,4 @@ async function computeSportLeaderboard(sport, ranges) {
         .sort((a, b) => b.points = a.points);
 }
 
-module.export = { computeOverallStandings, computeSportLeaderboard };
+module.exports = { computeOverallStandings, computeSportLeaderboard };

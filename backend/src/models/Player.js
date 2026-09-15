@@ -7,7 +7,7 @@ const PlayerSchema = new mongoose.Schema({
     // What sport the player belongs to so they can get the proper data
 
     sport: {
-        stype: String,
+        type: String,
         enum: ["NFL", "NBA", "MLB", "NHL"],
         required: true,
     },
@@ -29,3 +29,5 @@ const PlayerSchema = new mongoose.Schema({
         default: null,
     },
 });
+
+module.exports = mongoose.model("Player", PlayerSchema);

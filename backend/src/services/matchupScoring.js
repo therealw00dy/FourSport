@@ -22,12 +22,13 @@ async function computeTeamWeekScore(teamId, week, season) {
             season,
         });
 
+
         const scoreByPlayerId = new Map(
             scores.map((s) => [s.player.toString(), s.fantasyPoints])
         );
 
         const rosterWithPoints = players.map((p) => ({
-            playerID: p._id.toString(),
+            playerId: p._id.toString(),
             position: p.position,
 
             // Player with no recorded score gets 0, but still eligible to be put in a slot if necessary
