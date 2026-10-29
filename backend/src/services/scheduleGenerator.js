@@ -1,14 +1,15 @@
-
-// Generates regular fantasy season matchup schedule, playoffs will be generated elsewhere
-// Typical round robin cycle used, reshuffled on repeat so every cycle isn't identical
+// Creates each sport's regular-season schedule (round robin), and
+// creates playoff rounds one at a time as the bracket advances.
 
 const Matchup = require("../models/Matchup");
+const { SPORT_SEASON_LENGTHS } = require("../config/leagueConfig");
+const { seedPlayoffRound } = require("./playoffSeeding");
 
-// One round robin cycle, returns array of "rounds." Each round being an array of [teamA, teamB] pairing
-// If amount of teams is odd, a null is added for a bye for one team to sit out that week
+// One round robin cycle. Returns an array of rounds, each round being
+// an array of [teamA, teamB] pairs. Odd team counts get a null bye.
 function roundRobinCycle(teamIds) {
     const teams = [...teamIds];
-    if (teams.length % 2 !== 0) teams.push(null); // placeholder for bye
+    if (teams.length % 2 !== 0) teams.push(null);
 
     const numRounds = teams.length - 1;
     const half = teams.length / 2;
@@ -24,14 +25,13 @@ function roundRobinCycle(teamIds) {
         }
         rounds.push(pairs);
 
-        // Rotate all but first team that is fixed in place
+        // Rotate everyone except the first team
         rotating = [rotating[0], ...rotating.slice(-1), ...rotating.slice(1, -1)];
     }
 
     return rounds;
 }
 
-// Shuffle teams
 function shuffle(arr) {
     const copy = [...arr];
     for (let i = copy.length - 1; i > 0; i--) {
@@ -41,12 +41,14 @@ function shuffle(arr) {
     return copy;
 }
 
-async function generateSeasonSchedule(
+// Regular season for ONE sport. Weeks are that sport's own weeks,
+// starting at 1. Season length defaults to leagueConfig.js.
+async function generateSportSchedule(
     teamIds,
-    season,
-    { totalWeeks = 52, playoffWeeks = 3} = {}
+    sport,
+    sportSeason,
+    regularSeasonWeeks = SPORT_SEASON_LENGTHS[sport].regularSeasonWeeks
 ) {
-    const regularSeasonWeeks = totalWeeks - playoffWeeks;
     const matchupsToCreate = [];
 
     let week = 1;
@@ -56,28 +58,38 @@ async function generateSeasonSchedule(
         const cycle = roundRobinCycle(teamOrder);
 
         for (const round of cycle) {
-            if (week > regularSeasonWeeks) break; // Ran past cutoff
+            if (week > regularSeasonWeeks) break;
 
             for (const [homeTeam, awayTeam] of round) {
-                matchupsToCreate.push({
-                    week,
-                    season,
-                    homeTeam,
-                    awayTeam,
-                    homeBreakdown: {},
-                    awayBreakdown: {},
-                    homeScore: 0,
-                    awayScore: 0,
-                });
+                matchupsToCreate.push({ sport, sportSeason, week, homeTeam, awayTeam });
             }
             week++;
         }
 
-        // Reshuffle team order before next cycle
+        // Reshuffle so repeated cycles don't repeat the same week order
         teamOrder = shuffle(teamOrder);
     }
 
     return Matchup.insertMany(matchupsToCreate);
 }
 
-module.exports = { generateSeasonSchedule, roundRobinCycle };
+// Creates the matchups for ONE playoff round from whoever is still
+// alive. Returns the bye teams and the created Matchup documents.
+async function generatePlayoffRound(sport, sportSeason, week, round, aliveTeams) {
+    const { byes, pairs } = seedPlayoffRound(aliveTeams);
+
+    const docs = pairs.map(([higher, lower]) => ({
+        sport,
+        sportSeason,
+        week,
+        homeTeam: higher.teamId,
+        awayTeam: lower.teamId,
+        isPlayoff: true,
+        playoffRound: round,
+    }));
+
+    const matchups = docs.length ? await Matchup.insertMany(docs) : [];
+    return { byes, matchups };
+}
+
+module.exports = { generateSportSchedule, generatePlayoffRound, roundRobinCycle };

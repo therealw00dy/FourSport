@@ -1,4 +1,8 @@
-// Database fill and test to run through the full pipeline
+// Database fill and test to run through the full pipeline:
+// 4 separate sport leagues (regular season + playoffs), then the
+// overall winner by placement points.
+//
+// Run from backend/: node scripts/seedAndTest.js
 require("dotenv").config();
 const mongoose = require("mongoose");
 const connectDB = require("../src/db");
@@ -8,14 +12,16 @@ const Player = require("../src/models/Player");
 const PlayerScore = require("../src/models/PlayerScore");
 const Matchup = require("../src/models/Matchup");
 
-const { computeTeamWeekScore } = require("../src/services/matchupScoring");
-const { generateSeasonSchedule } = require("../src/services/scheduleGenerator");
-const { computeOverallStandings } = require("../src/services/standings");
-const { seedFirstRound } = require("../src/services/playoffSeeding");
+const { SPORTS_LIST, SPORT_SEASON_LENGTHS, OVERALL_SEASONS } = require("../src/config/leagueConfig");
 const { computeFantasyPoints } = require("../src/services/scoring");
+const { scoreMatchup } = require("../src/services/matchupScoring");
+const { generateSportSchedule, generatePlayoffRound } = require("../src/services/scheduleGenerator");
+const { computeSportStandings } = require("../src/services/standings");
+const { getPlayoffStructure, resolvePlayoffRound } = require("../src/services/playoffSeeding");
+const { computeFinalPlacement, computeOverallPlacementPoints } = require("../src/services/placements");
 
-const SEASON = 2026;
-const TEAM_COUNT = 6; // Smallest size we are set for
+const OVERALL_YEAR = 2026; // must exist in OVERALL_SEASONS
+const LEAGUE_SIZE = 6;     // must be a size playoffSeeding.js supports (6, 8, 10, 12)
 
 // Generation of each position for each team for each sport, summing to real roster sizes for full test attempt
 const ROSTER_COUNTS = {
@@ -90,7 +96,7 @@ function generateStats(sport, position) {
                 dstBlock: randomInt(0, 1),
                 [tierHit]: 1,
                 dst4thStop: randomInt(0, 6),
-            };       
+            };
         }
     }
 
@@ -185,7 +191,6 @@ function generateStats(sport, position) {
     return {};
 }
 
-// Wipe database before building items
 async function main() {
     await connectDB();
     console.log("\n Connected. Wiping Team, Player, PlayerScore, Matchup ");
@@ -196,11 +201,12 @@ async function main() {
         Matchup.deleteMany({}),
     ]);
 
-    console.log(`\n Creating ${TEAM_COUNT} teams `);
+    console.log(`\n Creating ${LEAGUE_SIZE} teams `);
     const teams = await Team.insertMany(
-        Array.from({ length: TEAM_COUNT }, (_, i) => ({ name: `Team ${i + 1}`, owner: `Owner ${i + 1}` }))
+        Array.from({ length: LEAGUE_SIZE }, (_, i) => ({ name: `Team ${i + 1}`, owner: `Owner ${i + 1}` }))
     );
-    teams.forEach((t) => console.log(` ${t.name} (${t._id})`));
+    const teamIds = teams.map((t) => t._id.toString());
+    const teamName = (id) => teams.find((t) => t._id.toString() === id.toString()).name;
 
     console.log("\n Building rosters across all 4 sports ");
     const playerDocs = [];
@@ -221,62 +227,99 @@ async function main() {
     const players = await Player.insertMany(playerDocs);
     console.log(` Created ${players.length} players (${players.length / teams.length} per team)`);
 
-    console.log("\n Generating week 1 stat lines for every player ");
-    const scoreDocs = players.map((p) => {
-        const rawStats = generateStats(p.sport, p.position);
-        return {
-            player: p._id,
-            sport: p.sport,
-            week: 1,
-            season: SEASON,
-            rawStats,
-            fantasyPoints: computeFantasyPoints(p.sport, rawStats),
+    const sportSeasons = OVERALL_SEASONS[OVERALL_YEAR];
+    const sportPlacements = {};
+
+    for (const sport of SPORTS_LIST) {
+        const sportSeason = sportSeasons[sport];
+        if (!sportSeason) {
+            console.log(`\n ${sport} is not competed for in ${OVERALL_YEAR}, skipping`);
+            continue;
         }
-    });
-    await PlayerScore.insertMany(scoreDocs);
-    console.log(` Created ${scoreDocs.length} PlayerScore rows for week 1`);
 
-    console.log("\n Generating the season schedule ");
-    await generateSeasonSchedule(teams.map((t) => t._id), SEASON);
-    const week1Matchups = await Matchup.find({ season: SEASON, week: 1});
-    console.log(` Full schedule generated. Week 1 has ${week1Matchups.length} matchup(s):`);
-    for (const m of week1Matchups) {
-        const home = teams.find((t) => t._id.equals(m.homeTeam));
-        const away = teams.find((t) => t._id.equals(m.awayTeam));
-        console.log(`   ${home.name} vs ${away.name}`);
+        const { regularSeasonWeeks, playoffWeeks } = SPORT_SEASON_LENGTHS[sport];
+        const totalWeeks = regularSeasonWeeks + playoffWeeks;
+        console.log(`\n===== ${sport} (${sportSeason}): ${regularSeasonWeeks} regular weeks + ${playoffWeeks} playoff weeks =====`);
+
+        // Stats for every week of this sport, playoffs included
+        const sportPlayers = players.filter((p) => p.sport === sport);
+        const scoreDocs = [];
+        for (let week = 1; week <= totalWeeks; week++) {
+            for (const p of sportPlayers) {
+                const rawStats = generateStats(sport, p.position);
+                scoreDocs.push({
+                    player: p._id,
+                    sport,
+                    sportSeason,
+                    week,
+                    rawStats,
+                    fantasyPoints: computeFantasyPoints(sport, rawStats),
+                });
+            }
+        }
+        await PlayerScore.insertMany(scoreDocs);
+        console.log(` Created ${scoreDocs.length} PlayerScore rows`);
+
+        // Regular season
+        await generateSportSchedule(teamIds, sport, sportSeason, regularSeasonWeeks);
+        const regularMatchups = await Matchup.find({ sport, sportSeason, isPlayoff: false });
+        for (const m of regularMatchups) {
+            await scoreMatchup(m);
+        }
+        console.log(` Scored ${regularMatchups.length} regular season matchups`);
+
+        const standings = await computeSportStandings(sport, sportSeason);
+        console.log(` Standings:`);
+        standings.forEach((row) => {
+            console.log(`   ${row.seed}. ${teamName(row.teamId)} - ${row.wins}-${row.losses}-${row.ties}, PF ${row.pointsFor}, PA ${row.pointsAgainst}`);
+        });
+
+        // Playoffs, one round per week
+        const { playoffTeams } = getPlayoffStructure(LEAGUE_SIZE);
+        let alive = standings.slice(0, playoffTeams).map((r) => ({ teamId: r.teamId, seed: r.seed }));
+        const eliminatedRound = {};
+        let round = 1;
+
+        while (alive.length > 1) {
+            if (round > playoffWeeks) {
+                throw new Error(`${sport} playoffs need more than ${playoffWeeks} weeks`);
+            }
+
+            const week = regularSeasonWeeks + round;
+            const { byes, matchups } = await generatePlayoffRound(sport, sportSeason, week, round, alive);
+            for (const m of matchups) {
+                await scoreMatchup(m);
+            }
+
+            console.log(` Playoff round ${round} (week ${week}):`);
+            byes.forEach((b) => console.log(`   (${b.seed}) ${teamName(b.teamId)} - bye`));
+            matchups.forEach((m) => {
+                console.log(`   ${teamName(m.homeTeam)} ${m.homeScore} vs ${teamName(m.awayTeam)} ${m.awayScore}`);
+            });
+
+            const { advancing, eliminated } = resolvePlayoffRound(alive, matchups);
+            eliminated.forEach((t) => {
+                eliminatedRound[t.teamId.toString()] = round;
+            });
+
+            alive = advancing;
+            round++;
+        }
+
+        const championId = alive[0].teamId;
+        console.log(` ${sport} champion: ${teamName(championId)}`);
+
+        const placement = computeFinalPlacement(standings, { championId, eliminatedRound });
+        sportPlacements[sport] = placement;
+        console.log(` Final ${sport} placement: ${placement.map((p) => `${p.place}. ${teamName(p.teamId)}`).join(", ")}`);
     }
 
-    console.log("\n Scoring week 1 ");
-    for (const m of week1Matchups) {
-        const home = await computeTeamWeekScore(m.homeTeam, 1, SEASON);
-        const away = await computeTeamWeekScore(m.awayTeam, 1, SEASON);
-        m.homeBreakdown = home.breakdown;
-        m.awayBreakdown = away.breakdown;
-        m.homeScore = home.total;
-        m.awayScore = away.total;
-        await m.save();
-
-        const homeTeam = teams.find((t) => t._id.equals(m.homeTeam));
-        const awayTeam = teams.find((t) => t._id.equals(m.awayTeam));
-        console.log(`\n ${homeTeam.name}: ${home.total} pts`, home.breakdown);
-        console.log(` ${awayTeam.name}: ${away.total} pts`, away.breakdown);
-    }
-
-    console.log("\n Standings after week 1 ");
-    const standings = await computeOverallStandings(SEASON, 1);
-    standings.forEach((row, i) => {
-        const team = teams.find((t) => t._id.equals(row.teamId));
-        console.log(` ${i + 1}. ${team.name} - ${row.wins}-${row.losses}-${row.ties}, ` + `PF ${row.pointsFor}, PA ${row.pointsAgainst} `);
+    console.log(`\n===== ${OVERALL_YEAR} overall (placement points) =====`);
+    const overall = computeOverallPlacementPoints(sportPlacements, LEAGUE_SIZE);
+    overall.forEach((row, i) => {
+        const breakdown = Object.entries(row.bySport).map(([s, pts]) => `${s} ${pts}`).join(", ");
+        console.log(`   ${i + 1}. ${teamName(row.teamId)} - ${row.total} pts (${breakdown})${row.tiedForFirst ? "  <- tied for 1st, pot split" : ""}`);
     });
-
-    console.log("\n Playoff seeding test ");
-    const seededStandings = standings.map((row, i) => ({ teamId: row.teamId, seed: i + 1 }));
-    const { byeTeams, round1Matchups } = seedFirstRound(seededStandings, TEAM_COUNT);
-    console.log(" Bye teams:", byeTeams.map((t) => teams.find((tm) => tm._id.equals(t.teamId)).name));
-    console.log(" Round 1:", round1Matchups.map(([a, b]) => [
-        teams.find((t) => t._id.equals(a.teamId)).name,
-        teams.find((t) => t._id.equals(b.teamId)).name,
-    ]));
 
     console.log("\n Done. Data should be inspectable in database. ");
 }
