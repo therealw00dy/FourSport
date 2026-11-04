@@ -4,6 +4,8 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./db");
+const { SPORTS_LIST, SPORT_SEASON_LENGTHS, OVERALL_SEASONS } = require("./config/leagueConfig");
+const { PLAYOFF_STRUCTURE } = require("./services/playoffSeeding");
 
 const teamRoutes = require("./routes/teams");
 const playerRoutes = require("./routes/players");
@@ -20,6 +22,19 @@ app.use(express.json());
 // Status check
 app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });
+});
+
+// League settings for frontend
+// Reads labels and playoff sizes from leagueConfig.js
+app.get("/api/league", (req, res) => {
+    const years = Object.keys(OVERALL_SEASONS).map(Number);
+    res.json({
+        sports: SPORTS_LIST,
+        seasonLengths: SPORT_SEASON_LENGTHS,
+        overallSeasons: OVERALL_SEASONS,
+        currentYear: Math.max(...years),
+        playoffStructure: PLAYOFF_STRUCTURE,
+    });
 });
 
 // Routes

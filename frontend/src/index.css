@@ -1,0 +1,642 @@
+/* ---------- Tokens ---------- */
+
+:root {
+    color-scheme: light;
+
+    --bg: #eef1f4;
+    --surface: #ffffff;
+    --ink: #1b2430;
+    --muted: #5b6675;
+    --line: #d6dce3;
+
+    /* One color per sport, taken from the sport itself */
+    --nfl: #2f7a3e; /* turf */
+    --nba: #d9741a; /* basketball */
+    --mlb: #c0392b; /* stitching */
+    --nhl: #2f80c2; /* rink */
+
+    /* Reserved for champions and first place only */
+    --queso: #f2c230;
+    --queso-ink: #3d2f00;
+
+    --font-body: "Barlow", system-ui, sans-serif;
+    --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+
+    --radius: 6px;
+    --page-width: 960px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+
+        --bg: #18202a;
+        --surface: #212b36;
+        --ink: #e8ecf0;
+        --muted: #9aa6b2;
+        --line: #34414f;
+
+        --nfl: #4ea862;
+        --nba: #f08c35;
+        --mlb: #e0574b;
+        --nhl: #5aa6e0;
+    }
+}
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
+
+a {
+    color: inherit;
+    text-decoration-color: var(--line);
+    text-underline-offset: 3px;
+}
+
+a:hover {
+    text-decoration-color: currentColor;
+}
+
+a:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+/* ---------- Header ---------- */
+
+.site-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+
+.site-header__inner {
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+}
+
+.brand {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.6rem;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+}
+
+.site-nav {
+    display: flex;
+    gap: 1.25rem;
+    overflow-x: auto;
+}
+
+.site-nav a {
+    font-weight: 500;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 0.25rem 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+}
+
+.site-nav a:hover {
+    color: var(--ink);
+}
+
+.site-nav a.active {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+}
+
+/* ---------- Page ---------- */
+
+.page {
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+}
+
+.page-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2.75rem;
+    line-height: 1.05;
+    margin: 0 0 0.75rem;
+}
+
+.page-intro {
+    color: var(--muted);
+    max-width: 68ch;
+    margin: 0 0 1.5rem;
+}
+
+.section-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.6rem;
+    margin: 2.5rem 0 0.75rem;
+}
+
+.footnote {
+    color: var(--muted);
+    font-size: 0.875rem;
+    margin: 0.75rem 0 0;
+}
+
+.status {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin: 0;
+    max-width: 68ch;
+}
+
+.status--error {
+    border-color: var(--mlb);
+}
+
+/* ---------- Sport tabs ---------- */
+
+.sport-tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.sport-tab {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.2rem;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 0.4rem 1rem;
+    border-bottom: 4px solid transparent;
+    margin-bottom: -1px;
+}
+
+.sport-tab:hover {
+    color: var(--ink);
+    border-bottom-color: var(--line);
+}
+
+.sport-tab.active {
+    color: var(--ink);
+    border-bottom-color: var(--sport);
+}
+
+/* ---------- Tables ---------- */
+
+.table-scroll {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+    padding: 0.6rem 0.9rem;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.data-table th {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+}
+
+.data-table td {
+    border-bottom: 1px solid var(--line);
+}
+
+.data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.data-table .num {
+    text-align: right;
+}
+
+.data-table .position {
+    font-family: var(--font-display);
+    font-weight: 600;
+    width: 6rem;
+}
+
+/* Heavy line under the last playoff seed */
+.data-table tr.playoff-cutoff td {
+    border-bottom: 2px solid var(--ink);
+}
+
+/* ---------- Overall standings ---------- */
+
+.sport-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    font-weight: 500;
+}
+
+.sport-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.sport-legend li.is-pending {
+    color: var(--muted);
+}
+
+.sport-legend li.is-pending .swatch {
+    opacity: 0.35;
+}
+
+.swatch {
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 2px;
+}
+
+.overall-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.overall-row {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr auto;
+    grid-template-areas:
+        "rank team total"
+        ". bar bar"
+        ". breakdown breakdown";
+    align-items: baseline;
+    column-gap: 0.75rem;
+    padding: 0.9rem 1.1rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.overall-row:last-child {
+    border-bottom: none;
+}
+
+.overall-rank {
+    grid-area: rank;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.4rem;
+    color: var(--muted);
+}
+
+.overall-row.is-leader .overall-rank {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--queso);
+    color: var(--queso-ink);
+    align-self: center;
+}
+
+.overall-team {
+    grid-area: team;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.4rem;
+    text-decoration: none;
+}
+
+.overall-team:hover {
+    text-decoration: underline;
+}
+
+.overall-total {
+    grid-area: total;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.6rem;
+}
+
+.overall-total__unit {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.overall-bar {
+    grid-area: bar;
+    height: 0.9rem;
+    margin-top: 0.4rem;
+    background: var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.overall-bar__fill {
+    display: flex;
+    height: 100%;
+    transform-origin: left;
+    animation: bar-grow 700ms ease-out both;
+}
+
+.overall-bar__segment {
+    height: 100%;
+}
+
+/* Thin gap between sport segments */
+.overall-bar__segment + .overall-bar__segment {
+    border-left: 2px solid var(--surface);
+}
+
+.overall-breakdown {
+    grid-area: breakdown;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 0.35rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+@keyframes bar-grow {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+/* ---------- Champion and placements ---------- */
+
+.champion-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    background: var(--queso);
+    color: var(--queso-ink);
+    border-left: 8px solid var(--sport);
+    border-radius: var(--radius);
+    padding: 0.9rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.champion-banner__label {
+    font-weight: 600;
+}
+
+.champion-banner__team {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.8rem;
+    line-height: 1.1;
+    text-decoration: none;
+}
+
+.champion-banner__team:hover {
+    text-decoration: underline;
+}
+
+.placement-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.placement-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.placement-list li:last-child {
+    border-bottom: none;
+}
+
+.placement-list__place {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.2rem;
+    width: 1.5rem;
+}
+
+.placement-list__points {
+    margin-left: auto;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+/* ---------- Matchups ---------- */
+
+.week-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.week-stepper button {
+    font: inherit;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0.45rem 0.9rem;
+    cursor: pointer;
+}
+
+.week-stepper button:hover:not(:disabled) {
+    border-color: var(--ink);
+}
+
+.week-stepper button:disabled {
+    color: var(--muted);
+    cursor: default;
+    opacity: 0.6;
+}
+
+.week-stepper__label {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.6rem;
+    margin: 0;
+    text-align: center;
+}
+
+.week-stepper__note {
+    display: block;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.matchup-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 0.75rem;
+}
+
+.matchup {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0.4rem 0;
+}
+
+.matchup__team {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.45rem 1rem;
+    color: var(--muted);
+}
+
+.matchup__team.is-winner {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.matchup__score {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.35rem;
+}
+
+.matchup__team.is-winner .matchup__score {
+    font-weight: 700;
+}
+
+.matchup__pending {
+    margin: 0;
+    padding: 0.2rem 1rem 0.4rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+/* ---------- Teams ---------- */
+
+.team-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.team-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.8rem 1.1rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.team-list li:last-child {
+    border-bottom: none;
+}
+
+.team-list__name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.35rem;
+    text-decoration: none;
+}
+
+.team-list__name:hover {
+    text-decoration: underline;
+}
+
+.team-list__owner {
+    color: var(--muted);
+}
+
+.roster-group {
+    margin-top: 2rem;
+}
+
+.roster-group__title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.6rem;
+    margin: 0 0 0.6rem;
+    padding-left: 0.75rem;
+    border-left: 6px solid var(--sport);
+}
+
+.roster-group__count {
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+/* ---------- Small screens and motion ---------- */
+
+@media (max-width: 600px) {
+    .page-title {
+        font-size: 2.2rem;
+    }
+
+    .week-stepper button {
+        padding: 0.45rem 0.6rem;
+        font-size: 0.9rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .overall-bar__fill {
+        animation: none;
+    }
+}
