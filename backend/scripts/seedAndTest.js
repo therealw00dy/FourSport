@@ -35,6 +35,36 @@ function randomInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+function shuffle(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+}
+
+// Deals real players onto teams by positions
+// Returns null if any position doesn't have enough players for every team
+function dealRealPlayers(pool, teams, counts) {
+    const byPosition = {};
+    for (const player of shuffle(pool)) {
+        (byPosition[player.position] ??= []).push(player);
+    }
+    for (const [position, count] of Object.entries(counts)) {
+        if ((byPosition[position]?.length ?? 0) < count * teams.length) return null;
+    }
+    const assignments = [];
+    for (const team of teams) {
+        for (const [position, count] of Object.entries(counts)) {
+            for (let i = 0; i < count; i++) {
+                assignments.push({ playerId: byPosition[position].pop()._id, teamId: team._id });
+            }
+        }
+    }
+    return assignments;
+}
+
 // Point generation for players of each type
 function generateStats(sport, position) {
     if (sport === "NFL") {
@@ -196,7 +226,8 @@ async function main() {
     console.log("\n Connected. Wiping Team, Player, PlayerScore, Matchup ");
     await Promise.all([
         Team.deleteMany({}),
-        Player.deleteMany({}),
+        Player.deleteMany({ externalId: null }),
+        Player.updateMany({ externalId: { $ne: null } }, { fantasyTeam: null }),
         PlayerScore.deleteMany({}),
         Matchup.deleteMany({}),
     ]);
@@ -209,23 +240,36 @@ async function main() {
     const teamName = (id) => teams.find((t) => t._id.toString() === id.toString()).name;
 
     console.log("\n Building rosters across all 4 sports ");
-    const playerDocs = [];
-    for (const team of teams) {
-        for (const [sport, counts] of Object.entries(ROSTER_COUNTS)) {
-            for (const [position, count] of Object.entries(counts)) {
-                for (let i = 0; i < count; i++) {
-                    playerDocs.push({
-                        name: `${sport} ${position} #${i + 1} (${team.name})`,
-                        sport,
-                        position,
-                        fantasyTeam: team._id,
-                    });
+    const fakeDocs = [];
+    const realAssignments = [];
+
+    for (const [sport, counts] of Object.entries(ROSTER_COUNTS)) {
+        const pool = await Player.find({ sport, externalId: { $ne: null }, active: true });
+        const dealt = pool.length ? dealRealPlayers(pool, teams, counts) : null;
+
+        if (dealt) {
+            realAssignments.push(...dealt);
+            console.log(` ${sport}: dealt ${dealt.length} real players, ${pool.length - dealt.length} left as free agents`);
+        } else {
+            for (const team of teams) {
+                for (const [position, count] of Object.entries(counts)) {
+                    for (let i = 0; i < count; i++) {
+                        fakeDocs.push({ name: `${sport} ${position} #${i + 1} (${team.name})`, sport, position, fantasyTeam: team._id });
+                    }
                 }
             }
+            console.log(` ${sport}: created fake players${pool.length ? " (not enough real players at every position)" : ""}`);
         }
     }
-    const players = await Player.insertMany(playerDocs);
-    console.log(` Created ${players.length} players (${players.length / teams.length} per team)`);
+
+    if (fakeDocs.length) await Player.insertMany(fakeDocs);
+    if (realAssignments.length) {
+        await Player.bulkWrite(realAssignments.map(({ playerId, teamId }) => ({
+            updateOne: { filter: {_id: playerId }, update: { fantasyTeam: teamId } },
+        })));
+    }
+    const players = await Player.find({ fantasyTeam: { $ne: null } });
+    console.log (` ${players.length} players on rosters`);
 
     const sportSeasons = OVERALL_SEASONS[OVERALL_YEAR];
     const sportPlacements = {};

@@ -1,0 +1,141 @@
+{
+  "1111": {
+    "player_id": "1111",
+    "first_name": "Retired",
+    "last_name": "Receiver",
+    "full_name": "Retired Receiver",
+    "position": "WR",
+    "fantasy_positions": [
+      "WR"
+    ],
+    "team": "NYG",
+    "active": false,
+    "status": "Inactive",
+    "sport": "nfl"
+  },
+  "2103": {
+    "player_id": "2103",
+    "first_name": "Cody",
+    "last_name": "Booth",
+    "full_name": "Cody Booth",
+    "position": "OT",
+    "fantasy_positions": [
+      "OL"
+    ],
+    "team": null,
+    "active": false,
+    "status": "Inactive",
+    "sport": "nfl"
+  },
+  "3198": {
+    "player_id": "3198",
+    "first_name": "Derrick",
+    "last_name": "Henry",
+    "full_name": "Derrick Henry",
+    "position": "RB",
+    "fantasy_positions": [
+      "RB"
+    ],
+    "team": "BAL",
+    "active": true,
+    "status": "Active",
+    "sport": "nfl"
+  },
+  "4034": {
+    "player_id": "4034",
+    "first_name": "Christian",
+    "last_name": "McCaffrey",
+    "full_name": "Christian McCaffrey",
+    "position": "RB",
+    "fantasy_positions": [
+      "RB"
+    ],
+    "team": "SF",
+    "active": true,
+    "status": "Active",
+    "sport": "nfl"
+  },
+  "4046": {
+    "player_id": "4046",
+    "first_name": "Patrick",
+    "last_name": "Mahomes",
+    "full_name": "Patrick Mahomes",
+    "position": "QB",
+    "fantasy_positions": [
+      "QB"
+    ],
+    "team": "KC",
+    "active": true,
+    "status": "Active",
+    "sport": "nfl"
+  },
+  "4227": {
+    "player_id": "4227",
+    "first_name": "Harrison",
+    "last_name": "Butker",
+    "full_name": "Harrison Butker",
+    "position": "K",
+    "fantasy_positions": [
+      "K"
+    ],
+    "team": "KC",
+    "active": true,
+    "status": "Active",
+    "sport": "nfl"
+  },
+  "6250": {
+    "player_id": "6250",
+    "first_name": "Eurndraus",
+    "last_name": "Bryant",
+    "full_name": "Eurndraus Bryant",
+    "position": "DT",
+    "fantasy_positions": [
+      "DL"
+    ],
+    "team": "DAL",
+    "active": true,
+    "status": "Active",
+    "sport": "nfl"
+  },
+"8888": { 
+    "player_id": "8888", 
+    "first_name": "Test", 
+    "last_name": "Multiposition", 
+    "full_name": "Test Multiposition", 
+    "position": "TE", 
+    "fantasy_positions": [
+        "QB", 
+        "TE"
+    ], 
+    "team": "NO", 
+    "active": true, 
+    "status": "Active", 
+    "sport": "nfl" 
+},
+  "9999": {
+    "player_id": "9999",
+    "first_name": "Free",
+    "last_name": "Agent",
+    "full_name": "Free Agent",
+    "position": "WR",
+    "fantasy_positions": [
+      "WR"
+    ],
+    "team": null,
+    "active": true,
+    "status": "Active",
+    "sport": "nfl"
+  },
+  "CAR": {
+    "player_id": "CAR",
+    "first_name": "Carolina",
+    "last_name": "Panthers",
+    "position": "DEF",
+    "fantasy_positions": [
+      "DEF"
+    ],
+    "team": "CAR",
+    "active": true,
+    "sport": "nfl"
+  }
+}
