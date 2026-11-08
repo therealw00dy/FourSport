@@ -122,11 +122,10 @@ const SCORING = {
             (s.dstAllow_0 || 0) * 5 +
             (s.dstAllow_1_6 || 0) * 4 +
             (s.dstAllow_7_13 || 0) * 3 +
-            (s.dstAllow_14_17 || 0) * 1 +
-            (s.dstAllow_18_27 || 0) * 0 +
+            (s.dstAllow_14_20 || 0) * 1 +
+            (s.dstAllow_21_27 || 0) * 0 +
             (s.dstAllow_28_34 || 0) * -1 +
-            (s.dstAllow_35_45 || 0) * -3 +
-            (s.dstAllow_46 || 0) * -5 +
+            (s.dstAllow_35p || 0) * -3 +
             (s.dst4thStop || 0) * 1
         );
     },
