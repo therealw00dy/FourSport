@@ -1,0 +1,88 @@
+{
+  "1945": {
+    "gp": 1,
+    "fga": 2,
+    "fgm": 1,
+    "fgm_50_59": 1,
+    "fgm_50p": 1,
+    "fgm_lng": 59,
+    "fgm_yds": 59,
+    "fgmiss": 1,
+    "fgmiss_40_49": 1,
+    "xpa": 1,
+    "xpm": 1,
+    "pts_std": 5
+  },
+  "4046": {
+    "gp": 1,
+    "pass_yd": 318,
+    "pass_td": 1,
+    "pass_int": 1,
+    "pass_int_td": 1,
+    "pass_att": 41,
+    "pass_cmp": 29,
+    "rush_yd": 60,
+    "rush_td": 1,
+    "rush_att": 6,
+    "rush_rec_yd": 60,
+    "anytime_tds": 1,
+    "pts_std": 27.72,
+    "pts_ppr": 27.72,
+    "pts_half_ppr": 27.72
+  },
+  "4227": {
+    "gp": 1,
+    "xpa": 4,
+    "xpm": 4,
+    "kick_pts": 4,
+    "pts_std": 4
+  },
+  "8001": {
+    "gp": 1,
+    "fga": 3,
+    "fgm": 3,
+    "fgm_30_39": 1,
+    "fgm_40_49": 1,
+    "fgm_50p": 1,
+    "fgm_60p": 1,
+    "fgm_lng": 68,
+    "xpa": 3,
+    "xpm": 3,
+    "pts_std": 15
+  },
+  "9101": {
+    "gp": 1,
+    "rec": 7,
+    "rec_yd": 112,
+    "rec_td": 1,
+    "rec_2pt": 1,
+    "rush_yd": 4,
+    "fum": 1,
+    "fum_lost": 1,
+    "kr_td": 1,
+    "td": 2
+  },
+  "9201": {
+    "gp": 1,
+    "sack": 4,
+    "int": 2,
+    "def_td": 1,
+    "def_st_td": 1,
+    "safe": 1,
+    "blk_kick": 1,
+    "def_2pt": 1
+  },
+  "KC": {
+    "gp": 1,
+    "sack": 3,
+    "int": 1,
+    "fum_rec": 1,
+    "ff": 1,
+    "def_4_and_stop": 1,
+    "pts_allow": 25,
+    "pts_allow_21_27": 1,
+    "yds_allow": 319,
+    "td": 4,
+    "pts_std": 8
+  }
+}
