@@ -28,8 +28,10 @@ const MatchupSchema = new mongoose.Schema({
 
     isPlayoff: { type: Boolean, default: false },
     playoffRound: { type: Number, default: null },
+
+    league: { type: mongoose.Schema.Types.ObjectId, ref: "League", default: null },
 });
 
-MatchupSchema.index({ sport: 1, sportSeason: 1, week: 1 });
+MatchupSchema.index({ league: 1, sport: 1, sportSeason: 1, week: 1 });
 
 module.exports = mongoose.model("Matchup", MatchupSchema);
