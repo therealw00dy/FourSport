@@ -4,8 +4,9 @@
 const Matchup = require("../models/Matchup");
 const { computeSportStandings } = require("./standings");
 const { getPlayoffStructure, resolvePlayoffRound } = require("./playoffSeeding");
+const { leagueFilter } = require("../utils/leagueFilter");
 
-// No database so it can be unit tests
+// No database so it can be unit tested
 // @param standings Array<{ teamId, seed }> regular season, sorted best first
 // @param playoffMatchups Array<{ playoffRound, isFinal, homeTeam, awayTeam, homeScore, awayScore }>
 // @param playoffTeams how many teams make the playoffs
@@ -50,14 +51,18 @@ function derivePlayoffState(standings, playoffMatchups, playoffTeams) {
 }
  
 // Database part: loads standings and playoff matchups, then derives state
-async function getPlayoffState(sport, sportSeason) {
-    const standings = await computeSportStandings(sport, sportSeason);
+async function getPlayoffState(sport, sportSeason, { league } = {}) {
+    const standings = await computeSportStandings(sport, sportSeason, { league });
     if (standings.length === 0) {
         return { standings, state: null };
     }
  
     const { playoffTeams } = getPlayoffStructure(standings.length);
-    const playoffMatchups = await Matchup.find({ sport, sportSeason, isPlayoff: true });
+    const playoffMatchups = await Matchup.find({
+        ...leagueFilter(league),
+        sport,
+        sportSeason,
+        isPlayoff: true });
  
     return { standings, state: derivePlayoffState(standings, playoffMatchups, playoffTeams) };
 }

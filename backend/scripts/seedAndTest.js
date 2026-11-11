@@ -11,6 +11,8 @@ const Team = require("../src/models/Team");
 const Player = require("../src/models/Player");
 const PlayerScore = require("../src/models/PlayerScore");
 const Matchup = require("../src/models/Matchup");
+const League = require("../src/models/League");
+const RosterSpot = require("../src/models/RosterSpot");
 
 const { SPORTS_LIST, SPORT_SEASON_LENGTHS, OVERALL_SEASONS } = require("../src/config/leagueConfig");
 const { computeFantasyPoints } = require("../src/services/scoring");
@@ -22,6 +24,7 @@ const { computeFinalPlacement, computeOverallPlacementPoints } = require("../src
 
 const OVERALL_YEAR = 2026; // must exist in OVERALL_SEASONS
 const LEAGUE_SIZE = 6;     // must be a size playoffSeeding.js supports (6, 8, 10, 12)
+const SEED_LEAGUE = "QuesoMen";
 
 // Generation of each position for each team for each sport, summing to real roster sizes for full test attempt
 const ROSTER_COUNTS = {
@@ -116,7 +119,7 @@ function generateStats(sport, position) {
             };
         }
         if (position === "DST") {
-            const allowTiers = ["dstAllow_0", "dstAllow_1_6", "dstAllow_7_13", "dstAllow_14_17", "dstAllow_18_27", "dstAllow_28_34", "dstAllow_35_45", "dstAllow_46"];
+            const allowTiers = ["dstAllow_0", "dstAllow_1_6", "dstAllow_7_13", "dstAllow_14_20", "dstAllow_21_27", "dstAllow_28_34", "dstAllow_35p"];
             const tierHit = allowTiers[randomInt(0, allowTiers.length - 1)];
             return {
                 dstSack: randomInt(0, 4),
@@ -223,18 +226,24 @@ function generateStats(sport, position) {
 
 async function main() {
     await connectDB();
+
+    let league = await League.findOne({ name: SEED_LEAGUE});
+    if (!league) league = await League.create({ name: SEED_LEAGUE });
+    const inLeague = { league: league._id };
+
     console.log("\n Connected. Wiping Team, Player, PlayerScore, Matchup ");
     await Promise.all([
-        Team.deleteMany({}),
+        Team.deleteMany({ league: { $in: [league._id, null] } }),
         Player.deleteMany({ externalId: null }),
         Player.updateMany({ externalId: { $ne: null } }, { fantasyTeam: null }),
         PlayerScore.deleteMany({}),
-        Matchup.deleteMany({}),
+        Matchup.deleteMany({ league: { $in: [league._id, null] } }),
+        RosterSpot.deleteMany(inLeague),
     ]);
 
     console.log(`\n Creating ${LEAGUE_SIZE} teams `);
     const teams = await Team.insertMany(
-        Array.from({ length: LEAGUE_SIZE }, (_, i) => ({ name: `Team ${i + 1}`, owner: `Owner ${i + 1}` }))
+        Array.from({ length: LEAGUE_SIZE }, (_, i) => ({ league: league._id, name: `Team ${i + 1}`, owner: `Owner ${i + 1}` }))
     );
     const teamIds = teams.map((t) => t._id.toString());
     const teamName = (id) => teams.find((t) => t._id.toString() === id.toString()).name;
@@ -269,6 +278,7 @@ async function main() {
         })));
     }
     const players = await Player.find({ fantasyTeam: { $ne: null } });
+    await RosterSpot.insertMany(players.map((p) => ({ ...inLeague, team: p.fantasyTeam, player: p._id })));
     console.log (` ${players.length} players on rosters`);
 
     const sportSeasons = OVERALL_SEASONS[OVERALL_YEAR];
@@ -305,14 +315,14 @@ async function main() {
         console.log(` Created ${scoreDocs.length} PlayerScore rows`);
 
         // Regular season
-        await generateSportSchedule(teamIds, sport, sportSeason, regularSeasonWeeks);
-        const regularMatchups = await Matchup.find({ sport, sportSeason, isPlayoff: false });
+        await generateSportSchedule(teamIds, sport, sportSeason, regularSeasonWeeks, inLeague);
+        const regularMatchups = await Matchup.find({ ...inLeague, sport, sportSeason, isPlayoff: false });
         for (const m of regularMatchups) {
             await scoreMatchup(m);
         }
         console.log(` Scored ${regularMatchups.length} regular season matchups`);
 
-        const standings = await computeSportStandings(sport, sportSeason);
+        const standings = await computeSportStandings(sport, sportSeason, inLeague);
         console.log(` Standings:`);
         standings.forEach((row) => {
             console.log(`   ${row.seed}. ${teamName(row.teamId)} - ${row.wins}-${row.losses}-${row.ties}, PF ${row.pointsFor}, PA ${row.pointsAgainst}`);
@@ -330,7 +340,7 @@ async function main() {
             }
 
             const week = regularSeasonWeeks + round;
-            const { byes, matchups } = await generatePlayoffRound(sport, sportSeason, week, round, alive);
+            const { byes, matchups } = await generatePlayoffRound(sport, sportSeason, week, round, alive, inLeague);
             for (const m of matchups) {
                 await scoreMatchup(m);
             }

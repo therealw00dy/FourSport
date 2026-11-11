@@ -2,9 +2,12 @@
 // (isFinal) regular-season games count; playoffs never affect seeding.
 
 const Matchup = require("../models/Matchup");
+const { leagueFilter } = require("../utils/leagueFilter");
 
-async function computeSportStandings(sport, sportSeason) {
+// @param options.league limits the standings to one fantasy league
+async function computeSportStandings(sport, sportSeason, { league }= {}) {
     const matchups = await Matchup.find({
+        ...leagueFilter(league),
         sport,
         sportSeason,
         isPlayoff: false,

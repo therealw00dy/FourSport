@@ -17,22 +17,26 @@ const { computeSportStandings } = require("../src/services/standings");
 const { getPlayoffStructure } = require("../src/services/playoffSeeding");
 const { getPlayoffState } = require("../src/services/playoffState");
 const { computeFinalPlacement } = require("../src/services/placements");
+const { takeLeagueFlag, resolveLeague } = require("./lib/resolveLeague");
 
 async function main() {
-    const [sportArg, sportSeason] = process.argv.slice(2);
+    const { leagueArg, rest } = takeLeagueFlag(process.argv.slice(2));
+    const [sportArg, sportSeason] = rest;
     const sport = (sportArg || "").toUpperCase();
 
     if (!SPORT_SEASON_LENGTHS[sport] || !sportSeason) {
-        console.log("Usage: node scripts/replaySeason.js <sport> <sportSeason>");
+        console.log("Usage: node scripts/replaySeason.js <sport> <sportSeason> [--league <name or id>");
         console.log("Example: node scripts/replaySeason.js NFL NFL-2026");
         return;
     }
 
     await connectDB();
+    const league = await resolveLeague(leagueArg);
+    const inLeague = { league: league._id };
 
     const { regularSeasonWeeks, playoffWeeks } = SPORT_SEASON_LENGTHS[sport];
 
-    const teams = await Team.find();
+    const teams = await Team.find(inLeague);
     const nameOf = (id) => teams.find((t) => t._id.toString() === id.toString())?.name ?? "Unknown team";
 
     // Fails early with clear message if league size has no playoff format
@@ -48,20 +52,20 @@ async function main() {
     console.log(`\n===== Replaying ${sportSeason}: ${teams.length} teams, ${regularSeasonWeeks} regular weeks + ${playoffWeeks} playoff weeks =====`);
 
     // 1. Clear old schedule and build a fresh one
-    const { deletedCount } = await Matchup.deleteMany({ sport, sportSeason });
+    const { deletedCount } = await Matchup.deleteMany({ ...inLeague, sport, sportSeason });
     console.log(`\nCleared ${deletedCount} old matchups`);
 
-    await generateSportSchedule(teams.map((t) => t._id), sport, sportSeason, regularSeasonWeeks);
+    await generateSportSchedule(teams.map((t) => t._id), sport, sportSeason, regularSeasonWeeks, inLeague);
 
     // 2. Score the regular season week by week
-    const regular = await Matchup.find({ sport, sportSeason, isPlayoff: false }).sort({ week: 1});
+    const regular = await Matchup.find({ ...inLeague, sport, sportSeason, isPlayoff: false }).sort({ week: 1});
     for (const matchup of regular) {
         await scoreMatchup(matchup);
     }
     console.log(`Scored ${regular.length} regular season matchups`);
 
     // 3. Standings
-    const standings = await computeSportStandings(sport, sportSeason);
+    const standings = await computeSportStandings(sport, sportSeason, inLeague);
     console.log(`\nStandings (top ${playoffTeams} make the playoffs):`);
     for (const row of standings) {
         const record = `${row.wins}-${row.losses}${row.ties ? `-${row.ties}` : ""}`;
@@ -72,7 +76,7 @@ async function main() {
     // 4. Playoffs, one round per week, reading the bracket back from database the same way the playoffs/next route does
     let round = 1;
     while (true) {
-        const { state } = await getPlayoffState(sport, sportSeason);
+        const { state } = await getPlayoffState(sport, sportSeason, inLeague);
         if (state.complete) break;
 
         if (round > playoffWeeks) {
@@ -80,7 +84,7 @@ async function main() {
         }
 
         const week = regularSeasonWeeks + round;
-        const { byes, matchups } = await generatePlayoffRound(sport, sportSeason, week, round, state.alive);
+        const { byes, matchups } = await generatePlayoffRound(sport, sportSeason, week, round, state.alive, inLeague);
         for (const matchup of matchups) {
             await scoreMatchup(matchup);
         }
@@ -97,7 +101,7 @@ async function main() {
     }
 
     // 5. Champion and final placement
-    const { state } = await getPlayoffState(sport, sportSeason);
+    const { state } = await getPlayoffState(sport, sportSeason, inLeague);
     const placement = computeFinalPlacement(standings, {
         championId: state.championId,
         eliminatedRound: state.eliminatedRound,

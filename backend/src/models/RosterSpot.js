@@ -15,6 +15,6 @@ const RosterSpotSchema = new mongoose.Schema(
 RosterSpotSchema.index({ league: 1, player: 1 }, { unique: true });
 
 // Fast lookups of a team's roster
-RosterSpotSchema.index({ league: 1, team: 1 });
+RosterSpotSchema.index({ team: 1 });
 
 module.exports = mongoose.model("RosterSpot", RosterSpotSchema);

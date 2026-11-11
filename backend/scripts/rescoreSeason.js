@@ -6,29 +6,32 @@ const mongoose = require("mongoose");
 const connectDB = require("../src/db");
 const Matchup = require("../src/models/Matchup");
 const { scoreMatchup } = require("../src/services/matchupScoring");
+const { takeLeagueFlag, resolveLeague } = require("./lib/resolveLeague");
 
 async function main() {
-    const [sportArg, sportSeason] = process.argv.slice(2);
+    const { leagueArg, rest } = takeLeagueFlag(process.argv.slice(2));
+    const [sportArg, sportSeason] = rest;
     const sport = (sportArg || "").toUpperCase();
 
     if (!sport || !sportSeason) {
-        console.log("Usage: node scripts/rescoreSeason.js <sport> <sportSeason>");
+        console.log("Usage: node scripts/rescoreSeason.js <sport> <sportSeason> [--league <name or id]");
         console.log("Example: node scripts/rescoreSeason.js NFL NFL-2026");
         return;
     }
 
     await connectDB();
+    const league = await resolveLeague(leagueArg);
 
-    const matchups = await Matchup.find({ sport, sportSeason, isPlayoff: false }).sort({ week: 1 });
+    const matchups = await Matchup.find({ league: league._id, sport, sportSeason, isPlayoff: false }).sort({ week: 1 });
     if (matchups.length === 0) {
-        console.log(`No regular season matchups found for ${sportSeason}.`);
+        console.log(`No regular season matchups found for ${sportSeason} in ${league.name}.`);
         return;
     }
 
     for (const matchup of matchups) {
         await scoreMatchup(matchup);
     }
-    console.log(`Re-scored ${matchups.length} ${sportSeason} regular season matchups`);
+    console.log(`Re-scored ${matchups.length} ${sportSeason} regular season matchups in ${league.name}`);
 }
 
 main()

@@ -43,11 +43,13 @@ function shuffle(arr) {
 
 // Regular season for ONE sport. Weeks are that sport's own weeks,
 // starting at 1. Season length defaults to leagueConfig.js.
+// @param options.league the fantasy league these matchups belong to
 async function generateSportSchedule(
     teamIds,
     sport,
     sportSeason,
-    regularSeasonWeeks = SPORT_SEASON_LENGTHS[sport].regularSeasonWeeks
+    regularSeasonWeeks = SPORT_SEASON_LENGTHS[sport].regularSeasonWeeks,
+    { league = null } = {}
 ) {
     const matchupsToCreate = [];
 
@@ -61,7 +63,7 @@ async function generateSportSchedule(
             if (week > regularSeasonWeeks) break;
 
             for (const [homeTeam, awayTeam] of round) {
-                matchupsToCreate.push({ sport, sportSeason, week, homeTeam, awayTeam });
+                matchupsToCreate.push({ league, sport, sportSeason, week, homeTeam, awayTeam });
             }
             week++;
         }
@@ -75,10 +77,12 @@ async function generateSportSchedule(
 
 // Creates the matchups for ONE playoff round from whoever is still
 // alive. Returns the bye teams and the created Matchup documents.
-async function generatePlayoffRound(sport, sportSeason, week, round, aliveTeams) {
+// @param options.league the fantasy league these matchups belong to
+async function generatePlayoffRound(sport, sportSeason, week, round, aliveTeams, { league = null } = {}) {
     const { byes, pairs } = seedPlayoffRound(aliveTeams);
 
     const docs = pairs.map(([higher, lower]) => ({
+        league,
         sport,
         sportSeason,
         week,
