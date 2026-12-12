@@ -227,18 +227,20 @@ function generateStats(sport, position) {
 async function main() {
     await connectDB();
 
-    let league = await League.findOne({ name: SEED_LEAGUE});
+    let league = await League.findOne({ name: SEED_LEAGUE });
     if (!league) league = await League.create({ name: SEED_LEAGUE });
     const inLeague = { league: league._id };
 
-    console.log("\n Connected. Wiping Team, Player, PlayerScore, Matchup ");
+    console.log(`\n Connected. Wiping ${SEED_LEAGUE}'s teams, rosters, and matchups, plus all fake players and scores`);
+    // Fake players are shared by every league, so any league's roster
+    // spots for them have to go too, or they'd point at deleted players
+    const fakeIds = await Player.find({ externalId: null }).distinct("_id");
     await Promise.all([
-        Team.deleteMany({ league: { $in: [league._id, null] } }),
-        Player.deleteMany({ externalId: null }),
-        Player.updateMany({ externalId: { $ne: null } }, { fantasyTeam: null }),
+        Team.deleteMany(inLeague),
+        Player.deleteMany({ _id: { $in: fakeIds } }),
         PlayerScore.deleteMany({}),
-        Matchup.deleteMany({ league: { $in: [league._id, null] } }),
-        RosterSpot.deleteMany(inLeague),
+        Matchup.deleteMany(inLeague),
+        RosterSpot.deleteMany({ $or: [inLeague, { player: { $in: fakeIds } }] }),
     ]);
 
     console.log(`\n Creating ${LEAGUE_SIZE} teams `);
@@ -249,21 +251,25 @@ async function main() {
     const teamName = (id) => teams.find((t) => t._id.toString() === id.toString()).name;
 
     console.log("\n Building rosters across all 4 sports ");
+    // Every roster spot to create, as { playerId, teamId }
+    const assignments = [];
+    // Fake players to create, and the team each one goes to (same order)
     const fakeDocs = [];
-    const realAssignments = [];
+    const fakeTeams = [];
 
     for (const [sport, counts] of Object.entries(ROSTER_COUNTS)) {
         const pool = await Player.find({ sport, externalId: { $ne: null }, active: true });
         const dealt = pool.length ? dealRealPlayers(pool, teams, counts) : null;
 
         if (dealt) {
-            realAssignments.push(...dealt);
+            assignments.push(...dealt);
             console.log(` ${sport}: dealt ${dealt.length} real players, ${pool.length - dealt.length} left as free agents`);
         } else {
             for (const team of teams) {
                 for (const [position, count] of Object.entries(counts)) {
                     for (let i = 0; i < count; i++) {
-                        fakeDocs.push({ name: `${sport} ${position} #${i + 1} (${team.name})`, sport, position, fantasyTeam: team._id });
+                        fakeDocs.push({ name: `${sport} ${position} #${i + 1} (${team.name})`, sport, position });
+                        fakeTeams.push(team._id);
                     }
                 }
             }
@@ -271,15 +277,14 @@ async function main() {
         }
     }
 
-    if (fakeDocs.length) await Player.insertMany(fakeDocs);
-    if (realAssignments.length) {
-        await Player.bulkWrite(realAssignments.map(({ playerId, teamId }) => ({
-            updateOne: { filter: {_id: playerId }, update: { fantasyTeam: teamId } },
-        })));
-    }
-    const players = await Player.find({ fantasyTeam: { $ne: null } });
-    await RosterSpot.insertMany(players.map((p) => ({ ...inLeague, team: p.fantasyTeam, player: p._id })));
-    console.log (` ${players.length} players on rosters`);
+    // insertMany returns the new players in the same order as fakeDocs,
+    // so fakeTeams[i] is the team for created[i]
+    const created = fakeDocs.length ? await Player.insertMany(fakeDocs) : [];
+    created.forEach((player, i) => assignments.push({ playerId: player._id, teamId: fakeTeams[i] }));
+
+    await RosterSpot.insertMany(assignments.map(({ playerId, teamId }) => ({ ...inLeague, team: teamId, player: playerId })));
+    const players = await Player.find({ _id: { $in: assignments.map((a) => a.playerId) } });
+    console.log(` ${players.length} players on rosters`);
 
     const sportSeasons = OVERALL_SEASONS[OVERALL_YEAR];
     const sportPlacements = {};

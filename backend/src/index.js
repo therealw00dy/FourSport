@@ -6,6 +6,7 @@ const cors = require("cors");
 const connectDB = require("./db");
 const { SPORTS_LIST, SPORT_SEASON_LENGTHS, OVERALL_SEASONS } = require("./config/leagueConfig");
 const { PLAYOFF_STRUCTURE } = require("./services/playoffSeeding");
+const leagueRoutes = require("./routes/leagues");
 
 const teamRoutes = require("./routes/teams");
 const playerRoutes = require("./routes/players");
@@ -38,11 +39,12 @@ app.get("/api/league", (req, res) => {
 });
 
 // Routes
-app.use("/api/teams", teamRoutes);
+
+// League routes: everything for one league lives under /api/leagues/:leagueId
+app.use("/api/leagues", leagueRoutes);
+
+// Players are shared by every league
 app.use("/api/players", playerRoutes);
-app.use("/api/matchups", matchupRoutes);
-app.use("/api/schedule", scheduleRoutes);
-app.use("/api/standings", standingsRoutes);
 
 // Anything that didn't match a route above
 app.use((req, res) => {

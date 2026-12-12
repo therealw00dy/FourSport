@@ -28,12 +28,6 @@ const PlayerSchema = new mongoose.Schema({
     // External ID for API
     externalId: { type: String, index: true},
 
-    // Fantasy owner
-    fantasyTeam: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Team",
-        default: null,
-    },
 });
 
 PlayerSchema.index ({ sport: 1, externalId: 1 });
