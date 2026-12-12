@@ -1,32 +1,25 @@
-import { Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 import { useApi } from "./api";
-import { LeagueContext } from "./league";
+import { SettingsContext } from "./settings";
 import Status from "./components/Status";
-import Overall from "./pages/Overall";
-import Standings from "./pages/Standings";
-import Matchups from "./pages/Matchups";
-import Teams from "./pages/Teams";
-import TeamDetail from "./pages/TeamDetail";
+import SiteHeader from "./components/SiteHeader";
+import LeagueLayout from "./LeagueLayout";
+import Home from "./pages/Home";
 
 export default function App() {
-    const { data: league, error, loading } = useApi("/league");
+    // Shared rules (sports, seasons, playoff sizes), the same for every league
+    const settings = useApi("/league");
+    // Every league, for the home page and the header's league switcher
+    const leagues = useApi("/leagues");
+
+    const error = settings.error || leagues.error;
 
     return (
         <div className="app">
-            <header className="site-header">
-                <div className="site-header__inner">
-                    <Link to="/" className="brand">QuesoMen</Link>
-                    <nav className="site-nav" aria-label="Main">
-                        <NavLink to="/" end>Overall</NavLink>
-                        <NavLink to="/standings">Standings</NavLink>
-                        <NavLink to="/matchups">Matchups</NavLink>
-                        <NavLink to="/teams">Teams</NavLink>
-                    </nav>
-                </div>
-            </header>
+            <SiteHeader leagues={leagues.data ?? []} />
 
             <main className="page">
-                {loading && <Status>Loading the league…</Status>}
+                {(settings.loading || leagues.loading) && <Status>Loading…</Status>}
 
                 {error && (
                     <Status tone="error">
@@ -35,26 +28,22 @@ export default function App() {
                     </Status>
                 )}
 
-                {league && (
-                    <LeagueContext.Provider value={league}>
+                {settings.data && leagues.data && (
+                    <SettingsContext.Provider value={settings.data}>
                         <Routes>
-                            <Route path="/" element={<Overall />} />
-                            <Route path="/standings" element={<Navigate to={`/standings/${league.sports[0]}`} replace />} />
-                            <Route path="/standings/:sport" element={<Standings />} />
-                            <Route path="/matchups" element={<Navigate to={`/matchups/${league.sports[0]}`} replace />} />
-                            <Route path="/matchups/:sport" element={<Matchups />} />
-                            <Route path="/teams" element={<Teams />} />
-                            <Route path="/teams/:id" element={<TeamDetail />} />
+                            <Route path="/" element={<Home leagues={leagues.data} reloadLeagues={leagues.reload} />} />
+                            {/* The /* lets LeagueLayout handle everything after the league id */}
+                            <Route path="/leagues/:leagueId/*" element={<LeagueLayout />} />
                             <Route
                                 path="*"
                                 element={
                                     <Status>
-                                        There’s no page here. <Link to="/">Go to the overall standings</Link>.
+                                        There’s no page here. <Link to="/">Go to your leagues</Link>.
                                     </Status>
                                 }
                             />
                         </Routes>
-                    </LeagueContext.Provider>
+                    </SettingsContext.Provider>
                 )}
             </main>
         </div>

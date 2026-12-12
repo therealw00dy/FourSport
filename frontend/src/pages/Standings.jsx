@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useApi } from "../api";
-import { playoffSpots, sportSeasonFor, useLeague } from "../league";
+import { useLeague } from "../league";
+import { playoffSpots, sportSeasonFor, useSettings } from "../settings";
 import { SPORT_INFO } from "../sports";
 import { formatPoints } from "../format";
 import SportTabs from "../components/SportTabs";
@@ -8,22 +9,23 @@ import Status from "../components/Status";
 
 export default function Standings() {
     const { sport } = useParams();
-    const league = useLeague();
+    const settings = useSettings();
+    const { base } = useLeague();
 
-    const validSport = league.sports.includes(sport);
-    const sportSeason = validSport ? sportSeasonFor(league, sport) : null;
+    const validSport = settings.sports.includes(sport);
+    const sportSeason = validSport ? sportSeasonFor(settings, sport) : null;
 
     // Hooks have to run on every render, so the request is skipped with
     // null instead of returning early above this line
     const { data, error, loading } = useApi(
-        sportSeason ? `/standings/${sport}/${encodeURIComponent(sportSeason)}` : null
+        sportSeason ? `${base}/standings/${sport}/${encodeURIComponent(sportSeason)}` : null
     );
 
     let content;
     if (!validSport) {
         content = <Status tone="error">There’s no {sport} league. Pick a sport above.</Status>;
     } else if (!sportSeason) {
-        content = <Status>{sport} isn’t part of the {league.currentYear} season.</Status>;
+        content = <Status>{sport} isn’t part of the {settings.currentYear} season.</Status>;
     } else if (loading) {
         content = <Status>Loading {sportSeason} standings…</Status>;
     } else if (error?.status === 404) {
@@ -31,21 +33,21 @@ export default function Standings() {
     } else if (error) {
         content = <Status tone="error">{error.message}</Status>;
     } else {
-        content = <StandingsBody sport={sport} sportSeason={sportSeason} data={data} league={league} />;
+        content = <StandingsBody sport={sport} sportSeason={sportSeason} data={data} settings={settings} base={base} />;
     }
 
     return (
         <section>
             <h1 className="page-title">Standings</h1>
-            <SportTabs basePath="/standings" sports={league.sports} />
+            <SportTabs basePath={`${base}/standings`} sports={settings.sports} />
             {content}
         </section>
     );
 }
 
-function StandingsBody({ sport, sportSeason, data, league }) {
+function StandingsBody({ sport, sportSeason, data, settings, base }) {
     const rows = data.standings;
-    const spots = playoffSpots(league, rows.length);
+    const spots = playoffSpots(settings, rows.length);
     const { playoffs, finalPlacement } = data;
     const champion = finalPlacement?.[0];
     const currentRound = playoffs.pendingRound ?? (playoffs.roundsCompleted > 0 ? playoffs.roundsCompleted + 1 : null);
@@ -55,7 +57,7 @@ function StandingsBody({ sport, sportSeason, data, league }) {
             {playoffs.complete && champion && (
                 <div className="champion-banner" style={{ "--sport": SPORT_INFO[sport].color }}>
                     <span className="champion-banner__label">{sportSeason} champion</span>
-                    <Link to={`/teams/${champion.teamId}`} className="champion-banner__team">
+                    <Link to={`${base}/teams/${champion.teamId}`} className="champion-banner__team">
                         {champion.teamName}
                     </Link>
                 </div>
@@ -82,7 +84,7 @@ function StandingsBody({ sport, sportSeason, data, league }) {
                             <tr key={row.teamId} className={row.seed === spots ? "playoff-cutoff" : undefined}>
                                 <td className="num">{row.seed}</td>
                                 <td>
-                                    <Link to={`/teams/${row.teamId}`}>{row.teamName}</Link>
+                                    <Link to={`${base}/teams/${row.teamId}`}>{row.teamName}</Link>
                                 </td>
                                 <td className="num">
                                     {row.wins}-{row.losses}
@@ -108,7 +110,7 @@ function StandingsBody({ sport, sportSeason, data, league }) {
                             return (
                                 <li key={p.teamId}>
                                     <span className="placement-list__place">{p.place}</span>
-                                    <Link to={`/teams/${p.teamId}`}>{p.teamName}</Link>
+                                    <Link to={`${base}/teams/${p.teamId}`}>{p.teamName}</Link>
                                     <span className="placement-list__points">
                                         {points} {points === 1 ? "pt" : "pts"}
                                     </span>
